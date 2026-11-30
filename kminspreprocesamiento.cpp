@@ -25,7 +25,7 @@ struct resultadokmeans
 
 vector<Punto> generarpunto(int N) {
 	vector<Punto> devolver(N);
-	for (int i = 0 ; i < N ; i++) 
+	for (int i = 0; i < N; i++)
 	{
 		devolver[i].x = randomfloat();
 		devolver[i].y = randomfloat();
@@ -38,18 +38,18 @@ float distancia(Punto& a, Punto& b) {
 	float dx = a.x - b.x;
 	float dy = a.y - b.y;
 
-	return sqrt(dx*dx + dy*dy);
+	return sqrt(dx * dx + dy * dy);
 
 
 }
 
-int centroidemascercano(Punto& p , vector<Punto>& cents) {
+int centroidemascercano(Punto& p, vector<Punto>& cents) {
 
 	int mejor = 0;
 	float dist_min = numeric_limits<float>::max();
-	for (size_t i = 0 ; i < (int)cents.size() ; i++)
+	for (size_t i = 0; i < (int)cents.size(); i++)
 	{
-		float d = distancia(p,cents[i]);
+		float d = distancia(p, cents[i]);
 		if (d < dist_min)
 		{
 			dist_min = d;
@@ -62,10 +62,10 @@ int centroidemascercano(Punto& p , vector<Punto>& cents) {
 
 
 
-resultadokmeans kmeans(vector<Punto>& vec, int k , int maximodeiteraciones = 100) {
+resultadokmeans kmeans(vector<Punto>& vec, int k, int maximodeiteraciones = 100) {
 	int n = (int)vec.size();
 	resultadokmeans resul;
-	resul.etiquetas.assign(n,-1);
+	resul.etiquetas.assign(n, -1);
 	resul.inercia = 0;
 	resul.iteraciones = 0;
 
@@ -73,7 +73,7 @@ resultadokmeans kmeans(vector<Punto>& vec, int k , int maximodeiteraciones = 100
 	{
 		return resul;
 	}
-	if ( k>n )
+	if (k > n)
 	{
 		k = n;
 	}
@@ -97,9 +97,9 @@ resultadokmeans kmeans(vector<Punto>& vec, int k , int maximodeiteraciones = 100
 
 
 		//asignacion de punto a centroides
-		for (int i = 0 ; i < n; i++)
+		for (int i = 0; i < n; i++)
 		{
-			int c = centroidemascercano(vec[i],resul.centroides);
+			int c = centroidemascercano(vec[i], resul.centroides);
 			if (c != resul.etiquetas[i])
 			{
 				resul.etiquetas[i] = c; //asignamos centroide
@@ -107,17 +107,17 @@ resultadokmeans kmeans(vector<Punto>& vec, int k , int maximodeiteraciones = 100
 			}
 		}
 
-		vector<Punto> suma(k,{0,0});
+		vector<Punto> suma(k, { 0,0 });
 		vector<int> cuenta(k, 0);
 
-		for (int i = 0 ; i < n; i++)
+		for (int i = 0; i < n; i++)
 		{
 			suma[resul.etiquetas[i]].x = suma[resul.etiquetas[i]].x + vec[i].x;
 			suma[resul.etiquetas[i]].y = suma[resul.etiquetas[i]].y + vec[i].y;
 			cuenta[resul.etiquetas[i]]++;
 		}
 
-		for (int i = 0; i < k ; i++)
+		for (int i = 0; i < k; i++)
 		{
 			if (cuenta[i] > 0)
 			{
@@ -130,26 +130,26 @@ resultadokmeans kmeans(vector<Punto>& vec, int k , int maximodeiteraciones = 100
 				cambio = true;
 			}
 		}
-	
+
 
 	}
 
-	for (int i = 0 ; i< n; i++)
+	for (int i = 0; i < n; i++)
 	{
 		float d = distancia(vec[i], resul.centroides[resul.etiquetas[i]]);
-		resul.inercia = d * d;
+		resul.inercia =  resul.inercia + d * d;
 	}
 
 	return resul;
 }
 
-int mejorK_metodocodo(vector<Punto>& puntos, int kmax , int reinicios = 10) {
+int mejorK_metodocodo(vector<Punto>& puntos, int kmax, int reinicios = 10) {
 
-	vector<float> inercias(kmax + 1 , 0);
-	for (int i = 1 ; i <= kmax ; i++ )
+	vector<float> inercias(kmax + 1, 0);
+	for (int i = 1; i <= kmax; i++)
 	{
 		float mejor = numeric_limits<float>::max();
-		for (int j = 0 ; j < reinicios; j++)
+		for (int j = 0; j < reinicios; j++)
 		{
 			float in = kmeans(puntos, i).inercia;
 			if (in < mejor)
@@ -168,7 +168,7 @@ int mejorK_metodocodo(vector<Punto>& puntos, int kmax , int reinicios = 10) {
 	int mejorK = 1;
 	float maxDist = -1;
 
-	for (int i = 1; i <= kmax ; i++)
+	for (int i = 1; i <= kmax; i++)
 	{
 		float x = (float)(i - 1) / (kmax - 1);
 		float y = (inercias[i] - iN) / (i1 - iN);
@@ -185,7 +185,7 @@ int mejorK_metodocodo(vector<Punto>& puntos, int kmax , int reinicios = 10) {
 }
 
 
-void imprimirKMeans( vector<Punto>& pts,  resultadokmeans& r)
+void imprimirKMeans(vector<Punto>& pts, resultadokmeans& r)
 {
 	for (size_t i = 0; i < pts.size(); i++) {
 		cout << "Punto " << i << " (" << pts[i].x << ", " << pts[i].y << ")"
@@ -198,7 +198,7 @@ int main() {
 	srand((unsigned)time(nullptr));
 	int kmax = 8;
 	vector<Punto> generar = generarpunto(60);
-	
+
 	int K = mejorK_metodocodo(generar, kmax);
 	cout << "mejor K: " << K << endl;
 
@@ -209,6 +209,6 @@ int main() {
 
 
 	return 0;
-	
+
 
 }
