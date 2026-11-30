@@ -1,214 +1,405 @@
 #include "iostream"
-#include "climits"
 #include "vector"
+#include "climits"
+#include "algorithm"
+
 
 using namespace std;
 
 struct Punto
 {
-	float x, y;
+	float x;
+	float y;
 };
 
-float randomfloat() {
-	return (float)(rand()) / (float)(rand());
+struct resultadoKmeans
+{
+	vector<Punto> centroides;
+	vector<int> etiquetas;
+	int iteraciones;
 
+	float inercia;
+
+};
+
+float numaleatorio() {
+	return (float)(rand()) / (float)(rand());
 }
 
-struct resultadokmeans
-{
-	vector<int> etiquetas;
-	vector<Punto> centroides;
-	float inercia; //suma de distancias^2 a su centroide
-	int iteraciones;
-};
 
 
-vector<Punto> generarpunto(int N) {
-	vector<Punto> devolver(N);
+vector<Punto> generarpuntos(int N) {
+
+	vector<Punto> pts(N);
 	for (int i = 0; i < N; i++)
 	{
-		devolver[i].x = randomfloat();
-		devolver[i].y = randomfloat();
+		pts[i].x = numaleatorio();
+		pts[i].y = numaleatorio();
 	}
-	return devolver;
-
+	return pts;
 }
 
 float distancia(Punto& a, Punto& b) {
 	float dx = a.x - b.x;
 	float dy = a.y - b.y;
 
-	return sqrt(dx * dx + dy * dy);
-
+	return sqrt(dx*dx + dy * dy);
 
 }
 
-int centroidemascercano(Punto& p, vector<Punto>& cents) {
-
+int centroidemascercano(Punto& p,vector<Punto>& centroides) {
+	
 	int mejor = 0;
-	float dist_min = numeric_limits<float>::max();
-	for (size_t i = 0; i < (int)cents.size(); i++)
+	float dmin = numeric_limits<float>::max();
+	for (size_t i = 0; i < centroides.size(); i++)
 	{
-		float d = distancia(p, cents[i]);
-		if (d < dist_min)
+		float d = distancia(p, centroides[i]);
+		if (d < dmin)
 		{
-			dist_min = d;
+			dmin = d;
 			mejor = (int)i;
 		}
-
 	}
 	return mejor;
+
 }
 
+resultadoKmeans kmins(vector<Punto>& pts, int k, int maxiteraciones = 100) {
+	int n = (int)pts.size();
+	resultadoKmeans res;
+	res.etiquetas.assign(n, -1);
+	res.inercia = 0;
+	res.iteraciones = 0;
 
-
-resultadokmeans kmeans(vector<Punto>& vec, int k, int maximodeiteraciones = 100) {
-	int n = (int)vec.size();
-	resultadokmeans resul;
-	resul.etiquetas.assign(n, -1);
-	resul.inercia = 0;
-	resul.iteraciones = 0;
-
-	if (k <= 0 || n == 0)
+	if (k <= 0  || k == 0)
 	{
-		return resul;
+		return res;
 	}
 	if (k > n)
 	{
 		k = n;
 	}
 
-	vector<bool> usado(n, false);
-	while ((int)resul.centroides.size() < k)
+	vector<bool> usados(n, false);
+	while ((int)res.centroides.size() < k)
 	{
 		int idx = rand() % n;
-		if (!usado[idx])
+		if (!usados[idx])
 		{
-			usado[idx] = true;
-			resul.centroides.push_back(vec[idx]);
+			usados[idx] = true;
+			res.centroides.push_back(pts[idx]);
 		}
+
 	}
 
 	bool cambio = true;
-	while (cambio && resul.iteraciones < maximodeiteraciones)
+	while (cambio && res.iteraciones < maxiteraciones)
 	{
 		cambio = false;
-		resul.iteraciones++;
+		res.iteraciones++;
 
-
-		//asignacion de punto a centroides
-		for (int i = 0; i < n; i++)
+		for (int i = 0; i < n ; i++)
 		{
-			int c = centroidemascercano(vec[i], resul.centroides);
-			if (c != resul.etiquetas[i])
+			int c = centroidemascercano(pts[i], res.centroides);
+			if (c != res.etiquetas[i])
 			{
-				resul.etiquetas[i] = c; //asignamos centroide
+				res.etiquetas[i] = c;
 				cambio = true;
 			}
+
 		}
 
-		vector<Punto> suma(k, { 0,0 });
-		vector<int> cuenta(k, 0);
-
-		for (int i = 0; i < n; i++)
+		vector<Punto> sumas(k, { 0,0 });
+		vector<int> conteo(k, 0);
+		for (int i = 0; i < n ; i++)
 		{
-			suma[resul.etiquetas[i]].x = suma[resul.etiquetas[i]].x + vec[i].x;
-			suma[resul.etiquetas[i]].y = suma[resul.etiquetas[i]].y + vec[i].y;
-			cuenta[resul.etiquetas[i]]++;
+			sumas[res.etiquetas[i]].x = sumas[res.etiquetas[i]].x + pts[i].x;
+			sumas[res.etiquetas[i]].y = sumas[res.etiquetas[i]].y + pts[i].y;
+			conteo[res.etiquetas[i]]++;
 		}
 
-		for (int i = 0; i < k; i++)
+		for (int j = 0; j < k; j++)
 		{
-			if (cuenta[i] > 0)
+			if (conteo[j] > 0)
 			{
-				resul.centroides[i].x = suma[i].x / cuenta[i];
-				resul.centroides[i].y = suma[i].y / cuenta[i];
+				res.centroides[j].x = sumas[j].x / conteo[j];
+				res.centroides[j].y = sumas[j].y / conteo[j];
 			}
 			else
 			{
-				resul.centroides[i] = vec[rand() % n];
+				res.centroides[j] = pts[rand() % n];
 				cambio = true;
 			}
+
 		}
-
-
 	}
 
-	for (int i = 0; i < n; i++)
+	for (int i = 0 ; i < n; i++)
 	{
-		float d = distancia(vec[i], resul.centroides[resul.etiquetas[i]]);
-		resul.inercia =  resul.inercia + d * d;
+		float inercia = distancia(pts[i], res.centroides[res.etiquetas[i]]);
+		res.inercia = res.inercia + inercia * inercia;
+	
 	}
 
-	return resul;
+	return res;
+
 }
 
-int mejorK_metodocodo(vector<Punto>& puntos, int kmax, int reinicios = 10) {
 
-	vector<float> inercias(kmax + 1, 0);
+int algoritmoCodos(vector<Punto>& pts,int kmax , int reinicios = 10) {
+	
+	vector<float> inercia(kmax + 1, 0);
 	for (int i = 1; i <= kmax; i++)
 	{
 		float mejor = numeric_limits<float>::max();
-		for (int j = 0; j < reinicios; j++)
+		for ( int k = 0 ; k < reinicios; k++) 
 		{
-			float in = kmeans(puntos, i).inercia;
+			float in = kmins(pts, i).inercia;
 			if (in < mejor)
 			{
 				mejor = in;
-
 			}
 		}
-		inercias[i] = mejor;
-
+		inercia[i] = mejor;
+	
 	}
 
-	float i1 = inercias[1];
-	float iN = inercias[kmax];
+	float i1 = inercia[1];
+	float iN = inercia[kmax];
 
-	int mejorK = 1;
-	float maxDist = -1;
+	int mejor = 1;
+	float maxdist = -1;
 
-	for (int i = 1; i <= kmax; i++)
+	for (int i = 1 ; i <= kmax ; i++)
 	{
-		float x = (float)(i - 1) / (kmax - 1);
-		float y = (inercias[i] - iN) / (i1 - iN);
-
+		float x = (float)(i - 1) / (float)(kmax-1);
+		float y = (inercia[i] - iN) / (i1 - iN);
 		float d = fabs(x + y - 1.0f);
-		if (d > maxDist)
+
+		if (d > maxdist)
 		{
-			maxDist = d;
-			mejorK = i;
+			maxdist = d;
+			mejor = i;
 		}
 	}
 
-	return mejorK;
+	return mejor;
+
 }
 
+void imprimirkmins(vector<Punto>& pts, resultadoKmeans& r) {
 
-void imprimirKMeans(vector<Punto>& pts, resultadokmeans& r)
-{
 	for (size_t i = 0; i < pts.size(); i++) {
 		cout << "Punto " << i << " (" << pts[i].x << ", " << pts[i].y << ")"
 			<< " -> cluster " << r.etiquetas[i] << "\n";
 	}
+
+}
+
+
+////////DBSCAMMMM
+
+const int SIN_VISITAR = -2;
+const int RUIDO = -2;
+
+struct soldbscam
+{
+	vector<int> etiquetas;
+	int numcluster;
+	int numruido;
+};
+
+struct parametro
+{
+	float eps;
+	int minpuntos;
+};
+
+vector<int> queryvecinos(vector<Punto>& pts, int idx, float eps) {
+	vector<int> vecinos;
+	for (size_t i = 0; i < pts.size(); i++)
+	{
+		if (distancia(pts[i],pts[idx]) <= eps )
+		{
+			vecinos.push_back((int)i);
+		}
+	}
+
+	return vecinos;
+
+}
+
+
+
+soldbscam dbscam(vector<Punto>& pts, int minpuntos, float eps) {
+	int n = (int)pts.size();
+	soldbscam sol;
+	sol.etiquetas.assign(n, SIN_VISITAR);
+	sol.numcluster = 0;
+	sol.numruido = 0;
+
+	for (int i = 0; i < n; i++)
+	{
+		if (sol.etiquetas[i] != SIN_VISITAR)
+		{
+			continue;
+		}
+
+		vector<int> vecinos = queryvecinos(pts, i, eps);
+
+		if ((int)vecinos.size() < minpuntos)
+		{
+			sol.etiquetas[i] = RUIDO;
+			continue;
+		}
+
+		int cluster = sol.numcluster;
+		sol.numcluster++;
+		sol.etiquetas[i] = cluster;
+
+		for (size_t s = 0; s < vecinos.size(); s++)
+		{
+			int j = vecinos[s];
+			if (sol.etiquetas[j] == RUIDO)
+			{
+				sol.etiquetas[j] = cluster;
+			}
+			if (sol.etiquetas[j] != SIN_VISITAR)
+			{
+				continue;
+			}
+			
+			sol.etiquetas[j] = cluster;
+
+			vector<int> vecinosj = queryvecinos(pts, j, eps);
+			if (vecinosj.size() >= minpuntos)
+			{
+				for (size_t t = 0; t < vecinosj.size() ; t++)
+				{
+					vecinos.push_back(vecinosj[t]);
+				}
+			}
+		}
+	}
+
+	for (int i = 0 ; i< n; i++)
+	{
+		if (sol.etiquetas[i] == RUIDO)
+		{
+			sol.numruido++;
+		}
+	}
+
+	return sol;
+
+}
+
+parametro preprocesamientodbscam(vector<Punto>& pts) {
+	parametro params;
+	params.minpuntos = 4;
+	params.eps = 1.0f;
+
+	int n = (int)pts.size();
+	int k = params.minpuntos - 1;
+
+	if (n <= params.minpuntos)
+	{
+		return params;
+	}
+
+	//paso 1 kdistancias de cada punto
+	vector<float> kdist(n);
+	for (int i = 0 ; i < n; i++)
+	{
+		vector<float> dist;
+		for (int j = 0; j < n; j++)
+		{
+			if (i != j)
+			{
+				dist.push_back(distancia(pts[i], pts[j]));
+			}
+		}
+		sort(dist.begin(), dist.end());
+		kdist[i] = dist[k - 1];
+	}
+
+	//paso2 ordenar la curba de menor a mayor
+
+	sort(kdist.begin(), kdist.end());
+
+	//paso3 y 4 : buscar el codo
+	float ymin = kdist[0];
+	float ymax = kdist[n - 1];
+
+	if (ymax - ymin <= 0)
+	{
+		params.eps = ymax > 0 ? ymax : 1.0f;
+		return params;
+	}
+
+	int mejor = 0;
+	float maxdist = -1.0f;
+
+	for (int i = 0 ; i < n; i++)
+	{
+		float x = (float)i / (float)(n - 1);
+		float y = (kdist[i] - ymin) / float(ymax - ymin);
+		float dis = fabs(x - y);
+		if (dis > maxdist)
+		{
+			maxdist = dis;
+			mejor = i;
+		}
+	}
+
+	params.eps = kdist[mejor];
+	if (params.eps <=0)
+	{
+		params.eps = 1e-3f;
+		
+	}
+	return params;
+
+
+
+}
+
+
+void imprimirdbscan(const vector<Punto>& pts, const soldbscam& r) {
+
+	for (size_t i = 0; i < pts.size(); i++) {
+		cout << "Punto " << i << " (" << pts[i].x << ", " << pts[i].y << ")";
+		if (r.etiquetas[i] == RUIDO)
+		{
+			cout << " -> ruido\n";
+		}
+		else
+		{
+			cout << " -> cluster " << r.etiquetas[i] << "\n";
+		}
+	}
+	cout << "\nClusters encontrados: " << r.numcluster << "\n";
+	cout << "Puntos de ruido: " << r.numruido << "\n";
 }
 
 int main() {
-
 	srand((unsigned)time(nullptr));
-	int kmax = 8;
-	vector<Punto> generar = generarpunto(60);
+	int Kmax = 8;
+	
+	vector<Punto> puntos = generarpuntos(60);
 
-	int K = mejorK_metodocodo(generar, kmax);
-	cout << "mejor K: " << K << endl;
+	int k = algoritmoCodos(puntos,Kmax);
+	cout << "k: " << k << endl;
+	resultadoKmeans res = kmins(puntos,k);
+	imprimirkmins(puntos, res);
+	
 
-	resultadokmeans r = kmeans(generar, K);
-	imprimirKMeans(generar, r);
+	cout << "\n===== DBSCAN =====\n";
+	parametro params = preprocesamientodbscam(puntos);
+	cout << "Parametros elegidos -> eps: " << params.eps
+		<< ", minPts: " << params.minpuntos << "\n\n";
 
-
-
-
-	return 0;
-
+	soldbscam resD = dbscam(puntos, params.minpuntos , params.eps);
+	imprimirdbscan(puntos, resD);
 
 }
